@@ -1,0 +1,40 @@
+# Runtime sources from the verified glyphon 0.11.0 crates.io archive.
+# Only the lru version differs from the upstream runtime dependencies.
+
+[package]
+edition = "2021"
+name = "glyphon"
+version = "0.11.0"
+build = false
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+description = "Fast, simple 2D text rendering for wgpu"
+homepage = "https://github.com/grovesNL/glyphon.git"
+readme = "README.md"
+license = "MIT OR Apache-2.0 OR Zlib"
+repository = "https://github.com/grovesNL/glyphon"
+
+[lib]
+name = "glyphon"
+path = "src/lib.rs"
+
+[dependencies.cosmic-text]
+version = "0.18"
+
+[dependencies.etagere]
+version = "0.3.0"
+
+[dependencies.lru]
+version = "=0.18.5"
+default-features = false
+
+[dependencies.rustc-hash]
+version = "2.1.1"
+
+[dependencies.wgpu]
+version = "29.0.0"
+features = ["wgsl"]
+default-features = false

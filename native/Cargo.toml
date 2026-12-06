@@ -1,8 +1,15 @@
 [workspace]
 resolver = "2"
 members = ["unterm"]
+exclude = ["vendor/glyphon"]
 
 [profile.release]
 opt-level = 3
 lto = true
 codegen-units = 1
+
+[patch.crates-io]
+# glyphon 0.11.0 source commit 5ac022456ad16ae3ddb60c4f1db1f0f63e412571.
+# crates.io archive SHA-256: 68dde9640ec6f986f59a265b4c0a5177f61e87e3ba71983b2195dab119cda0fa.
+# Remove this override when a wgpu 29 compatible release resolves RUSTSEC-2026-0253.
+glyphon = { path = "vendor/glyphon" }

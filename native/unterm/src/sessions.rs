@@ -539,9 +539,7 @@ mod tests {
     #[test]
     fn slug_matches_claude_encoding() {
         let dir = project_dir("/Users/x/Developer/github.com/x/Unity-Unterm").unwrap();
-        assert!(dir
-            .to_string_lossy()
-            .ends_with("/.claude/projects/-Users-x-Developer-github-com-x-Unity-Unterm"));
+        assert!(dir.ends_with(".claude/projects/-Users-x-Developer-github-com-x-Unity-Unterm"));
     }
 
     fn line(v: Value) -> String {
