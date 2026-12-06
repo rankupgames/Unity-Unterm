@@ -55,7 +55,6 @@ namespace Unterm.Editor
         // The EditorView lives in the native plugin (survives reloads), referenced
         // by a stable id we serialize and re-adopt.
         [SerializeField] private long _editorId;
-        private static bool s_reloading;
         private ulong Eid => (ulong)_editorId;
 
         // The file being edited and its on-disk line ending. Buffer text is kept LF
@@ -450,8 +449,6 @@ namespace Unterm.Editor
 
         private void OnEnable()
         {
-            s_reloading = false;
-            AssemblyReloadEvents.beforeAssemblyReload += OnBeforeReload;
             EditorApplication.update += OnEditorUpdate;
             wantsMouseMove = true; // hover over a gutter diff marker shows its peek tooltip
             // New/untitled buffer: default to the OS line ending until a file is
@@ -471,23 +468,13 @@ namespace Unterm.Editor
             UpdateTitle();
         }
 
-        private void OnBeforeReload()
-        {
-            // A domain reload (recompile) re-adopts the native view by id, so live
-            // edits survive without a snapshot; only `s_reloading` needs to carry that
-            // intent to OnDisable. We deliberately persist NO buffer content: an editor
-            // restart reopens the file fresh from disk, carrying over neither clean nor
-            // unsaved edits (Unity's unsaved-changes prompt handles saving on quit).
-            s_reloading = true;
-        }
-
         private void OnDisable()
         {
-            AssemblyReloadEvents.beforeAssemblyReload -= OnBeforeReload;
             EditorApplication.update -= OnEditorUpdate;
             _native?.PopupHide();
             _native?.PopupSigHide();
-            Teardown(keepView: s_reloading);
+            // The native view retains unsaved edits across an in-process reload.
+            Teardown(keepView: UntermWindowLifecycle.IsReloading);
         }
 
         private void OnFocus()
