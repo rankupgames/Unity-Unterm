@@ -208,8 +208,10 @@ namespace Unterm.Editor.Tests
             new UntermExecuteCodeTools().Register(new UntermToolSink(
                 (name, description, schema, handler) => { if (name == "unity_execute_code") execute = handler; }));
             Assert.IsNotNull(execute);
-            var result = Newtonsoft.Json.Linq.JObject.FromObject(execute(
-                new Newtonsoft.Json.Linq.JObject { ["code"] = "deliberately invalid C# source" }));
+            var args = new Newtonsoft.Json.Linq.JObject { ["code"] = "deliberately invalid C# source" };
+            Assert.IsFalse(UntermMcpSecurity.TryAuthorize(UntermExecuteCodeTools.ToolName, args, out string authorizationError));
+            Assert.AreEqual(UntermExecuteCodeTools.RuntimeUnavailableMessage, authorizationError);
+            var result = Newtonsoft.Json.Linq.JObject.FromObject(execute(args));
             Assert.IsFalse((bool)result["ok"]);
             StringAssert.StartsWith("capability_unavailable:", (string)result["error"]);
             Assert.IsNull(result["diagnostics"], "Roslyn compiled code on an unavailable runtime.");
