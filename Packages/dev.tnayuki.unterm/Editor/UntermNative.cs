@@ -129,6 +129,7 @@ namespace Unterm.Editor
         // gutter; survives reload via a process-global registry). Symbols prefixed
         // `unterm_editor_`. Most calls reuse the Av*/terminal delegate shapes. ---
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate ulong EdCreateFn(uint w, uint h, float scale);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate void EdSetBoolFn(ulong id, [MarshalAs(UnmanagedType.I1)] bool on);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate void EdThemeFn(ulong id, double br, double bg, double bb, double ba, byte fr, byte fg, byte fb, [MarshalAs(UnmanagedType.I1)] bool dark);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate void EdMouseFn(ulong id, float x, float y, byte kind);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] [return: MarshalAs(UnmanagedType.I1)] private delegate bool EdHoverFn(ulong id, float x, float y);
