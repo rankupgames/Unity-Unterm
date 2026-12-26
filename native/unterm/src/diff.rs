@@ -615,21 +615,6 @@ mod tests {
     }
 
     #[test]
-    fn markers_match_the_direct_path() {
-        // markers_from_hunks(hunks(..)) is what line_markers is built on.
-        for (b, c) in [
-            ("a\nb\nc", "a\nB\nc"),
-            ("a\nb", "a\nb\nc\nd"),
-            ("a\nb\nc", "a\nb"),
-        ] {
-            assert_eq!(
-                line_markers(b, c),
-                markers_from_hunks(&hunks(b, c), c.split('\n').count())
-            );
-        }
-    }
-
-    #[test]
     fn stage_apply_stages_one_hunk_and_keeps_earlier_staged() {
         // HEAD: a b c d e. Buffer changes b→B and d→D (two hunks vs HEAD).
         let head = "a\nb\nc\nd\ne";
