@@ -13,26 +13,37 @@ cd "$(dirname "$0")"
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git -C .. log -1 --pretty=%ct)}"
 export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$(pwd)=."
 
+usage() {
+  echo "usage: $0 [release|debug] [aarch64-apple-darwin|x86_64-apple-darwin|assemble]" >&2
+  exit 1
+}
+(( $# <= 2 )) || usage
 PROFILE="${1:-release}"
 case "$PROFILE" in
   release) CARGO_FLAGS=(--release); TARGET_DIR="release" ;;
   debug)   CARGO_FLAGS=();          TARGET_DIR="debug"   ;;
-  *) echo "usage: $0 [release|debug]" >&2; exit 1 ;;
+  *) usage ;;
 esac
 
 # Universal binary so the plugin runs on Apple Silicon and Intel editors.
 ARCHS=(aarch64-apple-darwin x86_64-apple-darwin)
-for arch in "${ARCHS[@]}"; do
+build_slice() {
+  local arch="$1"
   rustup target add "$arch"
-done
-
-echo "==> building unterm ($PROFILE)"
-for arch in "${ARCHS[@]}"; do
+  echo "==> building unterm ($PROFILE, $arch)"
   # Bash 3.2 (macOS) treats "${CARGO_FLAGS[@]}" as unbound under `set -u` when the
   # array is empty (the debug profile), so expand it guardedly.
   cargo build -p unterm --locked --lib --bin unterm-debugger \
     ${CARGO_FLAGS[@]+"${CARGO_FLAGS[@]}"} --target "$arch"
-done
+}
+
+# CI builds each slice separately. Local builds still produce a universal plugin.
+case "${2:-}" in
+  "") for arch in "${ARCHS[@]}"; do build_slice "$arch"; done ;;
+  "${ARCHS[0]}"|"${ARCHS[1]}") build_slice "$2"; exit 0 ;;
+  assemble) ;;
+  *) usage ;;
+esac
 
 PLUGIN_DIR="../Packages/dev.tnayuki.unterm/Editor/Plugins/macOS"
 LIB_DEST="$PLUGIN_DIR/unterm.dylib"
@@ -58,6 +69,10 @@ codesign --force --sign - --timestamp=none \
   --identifier dev.tnayuki.unterm.debugger "$DEBUGGER_DEST"
 codesign --verify --strict --verbose=2 "$DEBUGGER_DEST"
 
+for arch in arm64 x86_64; do
+  lipo "$LIB_DEST" -verify_arch "$arch"
+  lipo "$DEBUGGER_DEST" -verify_arch "$arch"
+done
 echo "==> done: $LIB_DEST"
 lipo -info "$LIB_DEST"
 echo "==> done: $DEBUGGER_DEST"

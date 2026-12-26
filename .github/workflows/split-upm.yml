@@ -121,7 +121,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  build-macos:
+  macos-tests:
     runs-on: macos-15
     permissions:
       contents: read
@@ -158,8 +158,71 @@ jobs:
             -A clippy::manual_map \
             -A clippy::missing_safety_doc
 
-      - name: Build universal native bundle
-        run: native/build-macos.sh release
+  macos-slice:
+    runs-on: macos-15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [aarch64-apple-darwin, x86_64-apple-darwin]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Install pinned Rust toolchain
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+
+      - name: Cache Cargo inputs
+        uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          workspaces: native
+          key: ${{ matrix.target }}
+
+      - name: Build native slice
+        run: native/build-macos.sh release "${{ matrix.target }}"
+
+      - name: Upload native slice
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: unterm-${{ matrix.target }}
+          path: |
+            native/target/${{ matrix.target }}/release/libunterm.dylib
+            native/target/${{ matrix.target }}/release/unterm-debugger
+          if-no-files-found: error
+          retention-days: 1
+
+  build-macos:
+    # Keep the required check red if either build or the native checks failed.
+    needs: [macos-tests, macos-slice]
+    if: always()
+    runs-on: macos-15
+    permissions:
+      contents: read
+    steps:
+      - name: Require both native slices and tests
+        if: needs.macos-tests.result != 'success' || needs.macos-slice.result != 'success'
+        run: exit 1
+
+      - name: Check out source
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Download Apple Silicon slice
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: unterm-aarch64-apple-darwin
+          path: native/target/aarch64-apple-darwin/release
+
+      - name: Download Intel slice
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: unterm-x86_64-apple-darwin
+          path: native/target/x86_64-apple-darwin/release
+
+      - name: Assemble and sign universal native bundle
+        run: native/build-macos.sh release assemble
 
       - name: Write checksum and build provenance
         run: |
